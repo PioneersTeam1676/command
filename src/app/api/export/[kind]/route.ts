@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { audit } from "@/lib/audit";
 import { getCurrentUser, roleAtLeast } from "@/lib/auth/current-user";
 import { hit } from "@/lib/auth/rate-limit";
-import { exportAttendance, exportAudit, exportHours, exportMyHours, exportRsvps, exportShopOrders } from "@/lib/exports";
+import { exportAttendance, exportAudit, exportEventsByMember, exportHours, exportMyHours, exportRsvps, exportShopOrders } from "@/lib/exports";
 import { exportSignups } from "@/lib/signup-admin";
 import { getCurrentSeason } from "@/lib/seasons";
 import { readSettings } from "@/lib/settings";
@@ -10,7 +10,7 @@ import { uuidSchema } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
-const ADMIN_KINDS = new Set(["hours", "attendance", "rsvps", "signups", "shop", "audit"]);
+const ADMIN_KINDS = new Set(["hours", "attendance", "by-member", "rsvps", "signups", "shop", "audit"]);
 
 /**
  * CSV downloads. `my-hours` is for the signed-in member. The rest are admin-only and are themselves
@@ -40,6 +40,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ kind: st
       ? await exportHours(seasonId, tz, settings.outreachTrackingEnabled)
       : kind === "attendance"
         ? await exportAttendance(seasonId, tz)
+        : kind === "by-member"
+        ? await exportEventsByMember(seasonId, tz, settings.outreachTrackingEnabled)
         : kind === "rsvps"
           ? await exportRsvps(seasonId, tz)
           : kind === "signups"

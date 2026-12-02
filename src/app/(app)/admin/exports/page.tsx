@@ -12,6 +12,7 @@ export const dynamic = "force-dynamic";
 
 const ITEMS = [
   { kind: "hours", title: "Hours per member", text: "One row per member with their total hours, days and events for the season." },
+  { kind: "by-member", title: "Events per member", text: "Every member with the events they attended this season, grouped by person. Members with no events are listed too." },
   { kind: "attendance", title: "Attendance per event", text: "Every clock-in and check-in, one row each, with who, when, and whether it counted." },
   { kind: "rsvps", title: "Who's coming, per event", text: "Everyone who signed up to attend each event, with the note they left." },
   { kind: "signups", title: "Shift sign-ups", text: "Every shift on every event with who holds a place or is on the waitlist, and whether they signed up or a lead placed them." },

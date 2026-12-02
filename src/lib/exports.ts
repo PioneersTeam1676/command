@@ -55,6 +55,42 @@ export async function exportAttendance(seasonId: string, tz: string) {
   return csvResponse(`attendance-${slug(season.name)}.csv`, toCsv(["Event", "Date", "Member", "In", "Out", "Hours", "Counts toward hours", "Kind", "Status", "Review", "Origin", "Self-reported", "Manually added", "Overlaps another entry", "Note"], body));
 }
 
+/**
+ * Events each member attended in a season, grouped by member (one row per member and event, sorted by
+ * name then date). Members who attended nothing still get one row so gaps are visible. Uses the same
+ * counting rules as the roster: event check-ins that weren't rejected or still awaiting approval. Admin only.
+ */
+export async function exportEventsByMember(seasonId: string, tz: string, withOutreach = false) {
+  const season = await getSeason(seasonId);
+  if (!season) return null;
+  const roster = await rosterForSeason(seasonId, tz);
+  const rows = await db
+    .select({ s: attendanceSessions, title: events.title, startsAt: events.startsAt, isOutreach: events.isOutreach })
+    .from(attendanceSessions)
+    .innerJoin(events, eq(events.id, attendanceSessions.eventId))
+    .where(and(eq(attendanceSessions.seasonId, seasonId), eq(attendanceSessions.kind, "event")))
+    .orderBy(asc(events.startsAt));
+  const byUser = new Map<string, typeof rows>();
+  for (const r of rows) {
+    if (r.s.reviewState === "rejected" || r.s.reviewState === "pending_approval") continue;
+    byUser.set(r.s.userId, [...(byUser.get(r.s.userId) ?? []), r]);
+  }
+  const body = roster.flatMap((m) => {
+    const lead = [m.name, m.role, m.eventsAttended, ...(withOutreach ? [m.outreachAttended] : [])];
+    const list = byUser.get(m.userId) ?? [];
+    if (!list.length) return [[...lead, "(no events)", "", ...(withOutreach ? [""] : []), ""]];
+    return list.map(({ s, title, startsAt, isOutreach }) => [
+      ...lead,
+      title,
+      formatInTz(startsAt, tz, "yyyy-MM-dd"),
+      ...(withOutreach ? [isOutreach ? "yes" : "no"] : []),
+      s.clockOutAt ? hoursCell((s.clockOutAt.getTime() - s.clockInAt.getTime()) / 3_600_000) : "",
+    ]);
+  });
+  const header = ["Member", "Role", "Events attended", ...(withOutreach ? ["Outreach attended"] : []), "Event", "Date", ...(withOutreach ? ["Outreach"] : []), "Hours"];
+  return csvResponse(`events-by-member-${slug(season.name)}.csv`, toCsv(header, body));
+}
+
 /** Who signed up to attend each event in a season, with the note they left. Admin only. */
 export async function exportRsvps(seasonId: string, tz: string) {
   const season = await getSeason(seasonId);
