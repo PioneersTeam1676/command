@@ -77,6 +77,8 @@ export const teamSettings = pgTable("team_settings", {
    */
   techLeadUserId: uuid("tech_lead_user_id").references((): AnyPgColumn => users.id, { onDelete: "restrict" }),
   techLeadClaimedAt: ts("tech_lead_claimed_at"),
+  /** Lets admins connect an AI assistant (read-only) through /api/mcp. Off: the endpoint answers 404. */
+  mcpEnabled: boolean("mcp_enabled").notNull().default(false),
   createdAt: createdAt(),
 });
 
@@ -667,4 +669,22 @@ export const shopOrderLines = pgTable(
     printText: text("print_text"),
   },
   (t) => [index("shop_order_lines_order_idx").on(t.orderId), check("shop_order_lines_qty_chk", sql`${t.qty} between 1 and 20`)],
+);
+
+/**
+ * A secret an admin gives to their AI assistant to read team data through /api/mcp. Only the hash is kept, so
+ * it is shown once. It works only while its owner is an active admin and the feature is switched on.
+ */
+export const mcpTokens = pgTable(
+  "mcp_tokens",
+  {
+    id: id(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    label: text("label").notNull(),
+    tokenHash: text("token_hash").notNull(),
+    createdAt: createdAt(),
+    lastUsedAt: ts("last_used_at"),
+    revokedAt: ts("revoked_at"),
+  },
+  (t) => [uniqueIndex("mcp_tokens_hash_idx").on(t.tokenHash), index("mcp_tokens_user_idx").on(t.userId)],
 );

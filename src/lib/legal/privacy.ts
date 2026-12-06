@@ -8,7 +8,7 @@ import type { LegalDoc } from "./types";
  */
 export const PRIVACY: LegalDoc = {
   title: "Privacy Policy",
-  updated: "2026-11-24",
+  updated: "2026-12-06",
   intro:
     "Command is team-management software that each robotics team runs on its own server. This policy explains what information Command handles, who can see it, and the choices you have. Many Command users are under 18, so we collect as little as we can.",
   sections: [
@@ -59,6 +59,7 @@ export const PRIVACY: LegalDoc = {
         "Members see their own hours, sign-ups and history, the calendar, and the leaderboard (display names and totals). On a sign-up sheet they also see the names of the teammates and parents signed up for each shift.",
         "Leads and admins see the roster, attendance (including, if the Team tracks outreach, how many outreach events each member attended), who is coming to each event, sign-ups with their notes, and who is currently clocked in. Only admins see shop orders (who ordered what, with the text to print), and they are emailed when an order is placed. You see only your own orders.",
         "Shared logins are visible only to admins and to people in the groups an admin picks.",
+        "If the Team's admins have turned on AI assistant access, an assistant an admin has connected can read what that admin can see (see \"AI assistant access\" below).",
         "Admins also manage accounts, approvals, groups and who is in them, settings, exports (including who signed up for which shift) and the audit log. Members see which groups a shift is reserved for, but not who is in a group.",
         "Parents see only the calendar and the hours, attendance and event changes of a student they are approved to view. They cannot see other members. Parents can sign up for shifts that are open to parents; they see how many places are filled but not who filled them.",
       ],
@@ -73,11 +74,22 @@ export const PRIVACY: LegalDoc = {
       heading: "Service providers",
       bullets: [
         "Google, if you choose Google sign-in (sign-in only; Google's own privacy policy applies to your Google account, and your browser loads your profile photo directly from Google's image servers) and if your team connects Google Calendar (event titles, times, locations and descriptions are read from, or sent to, the team's calendar; the team's secret calendar link or service-account key is stored on the team's own server, never with member data).",
-        "Command's use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements. Data from Google is used only to sign you in, show your profile photo as your avatar, and sync your team's calendar, and is never sold, used for advertising, or shared with anyone else.",
+        "Command's use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements. Data from Google is used only to sign you in, show your profile photo as your avatar, and sync your team's calendar, and is never sold or used for advertising. It is not shared with anyone else, with one exception that is off unless your Team's admins turn it on: if an admin connects an AI assistant (see \"AI assistant access\" below), the name and email on your account and the Team's calendar events are among the things that assistant can read, at that admin's direction and only to answer their questions about the Team. Your Google profile photo and your Google account identifier are never included, and nothing from Google is used to train AI models by Command.",
         "Your device's push service (for example Google, Apple or Mozilla) delivers push notifications. Notification text may pass through it.",
         "Your calendar app or provider (for example Google, Apple or Microsoft), if you subscribe to your private calendar link: it fetches your shift names, times and places from Command on a schedule and keeps its own copy under its own privacy policy.",
         "Your team's email provider, if the team configures email.",
         "Your team's hosting provider, which stores the database.",
+        "An AI provider chosen by one of your team's admins, only if the Team has turned on AI assistant access and an admin has connected one (see below).",
+      ],
+    },
+    {
+      heading: "AI assistant access",
+      paragraphs: [
+        "This is off unless the Team's admins turn it on in Settings. When it is on, an admin can connect an AI assistant (for example Claude Code) to Command so they can ask questions about the Team's records instead of reading them page by page.",
+        "A connected assistant can read what an admin can see: names, email addresses, roles, attendance and hours, events and sign-ups with their notes, parents' names, phone numbers and links to students, shop orders, notification history and the audit log. It cannot change, add or delete anything.",
+        "It can never read: passwords or their hashes, sign-in sessions, password-reset or invitation links, shared-login passwords and authenticator secrets, private calendar link addresses, push-notification keys, Google account identifiers or Google profile photos.",
+        "Whatever the assistant reads is sent to the company that provides it, under the admin's own account and that company's own terms and privacy policy. Neither the Owner nor Command chooses, receives or controls that provider. The admin who connects an assistant, and the Team, are responsible for checking that the provider is acceptable for the Team, its school or organisation, and its members, many of whom are students under 18.",
+        "Each connection belongs to one admin, uses a secret that is stored only as a hash, can be removed at any time, and stops working as soon as that person is no longer an active admin. Turning the feature off cuts every connection at once. Every request an assistant makes is recorded in the audit log under the admin's name.",
       ],
     },
     {

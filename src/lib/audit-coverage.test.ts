@@ -26,6 +26,7 @@ describe.skipIf(!hasTestDb)("audit log coverage", () => {
     await mk("parent", "parent");
   });
   afterAll(async () => {
+    await (await import("./mcp/sql")).tearDownSqlAccess();
     await drop?.();
   });
 
@@ -91,6 +92,13 @@ describe.skipIf(!hasTestDb)("audit log coverage", () => {
     const { updateTeamSettings } = await import("./settings-admin");
     await expectAudit("settings.team", () => updateTeamSettings(u.admin!, { name: "New Name" }, "settings.team"));
     await expectAudit("settings.attendance", () => updateTeamSettings(u.admin!, { offHoursRequiresApproval: false }, "settings.attendance"));
+    await expectAudit("settings.mcp", () => updateTeamSettings(u.admin!, { mcpEnabled: true }, "settings.mcp"));
+    const mcp = await import("./mcp/tokens");
+    let made = "";
+    await expectAudit("mcp.token_create", async () => (made = (await mcp.createMcpToken(u.admin!, "Laptop")).id));
+    const { handleRpc } = await import("./mcp/server");
+    await expectAudit("mcp.call", () => handleRpc({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "describe_table", arguments: { table: "users" } } }, { tokenId: made, userId: u.admin!, name: "admin" }));
+    await expectAudit("mcp.token_revoke", () => mcp.revokeMcpToken(u.admin!, made));
     // No-op saves don't create noise.
     const before = (await actions()).length;
     await updateTeamSettings(u.admin!, { name: "New Name" }, "settings.team");

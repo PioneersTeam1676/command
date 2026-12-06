@@ -13,7 +13,11 @@ import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { parseServiceAccount } from "@/lib/gcal/api";
 import { LicenseCard } from "@/components/registry/license-card";
 import { registryOverview } from "@/lib/registry";
-import { checkRegistryNowAction, saveAttendanceAction, saveRegistryAction, saveEmailsAction, saveRemindersAction, sendEmailPreviewAction, saveTeamAction } from "./actions";
+import { McpCard } from "@/components/mcp-card";
+import { sqlAccess } from "@/lib/mcp/sql";
+import { listMcpTokens } from "@/lib/mcp/tokens";
+import { formatInTz } from "@/lib/time";
+import { createMcpTokenAction, revokeMcpTokenAction, saveMcpAction, checkRegistryNowAction, saveAttendanceAction, saveRegistryAction, saveEmailsAction, saveRemindersAction, sendEmailPreviewAction, saveTeamAction } from "./actions";
 import { importPastAction, saveIcsUrlAction, syncNowAction, testConnectionAction } from "./gcal-actions";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -47,6 +51,9 @@ export default async function SettingsPage() {
   const sa = parseServiceAccount(env.GOOGLE_SERVICE_ACCOUNT_JSON);
   const license = await registryOverview();
   const [failing] = await db.select({ n: sql<number>`count(*)::int` }).from(jobs).where(and(eq(jobs.kind, "gcal.push"), isNull(jobs.doneAt), isNotNull(jobs.lastError)));
+  // Only touch the database login behind run_sql once the feature is on.
+  const mcpTokens = s.mcpEnabled ? await listMcpTokens() : [];
+  const mcpSql = s.mcpEnabled ? await sqlAccess() : null;
   const icsSaved = s.googleIcsUrl ? `…${s.googleIcsUrl.slice(-8)}` : null;
   return (
     <div className="max-w-2xl space-y-6">
@@ -202,6 +209,20 @@ export default async function SettingsPage() {
       />
 
       <LicenseCard o={license} action={checkRegistryNowAction} toggleAction={saveRegistryAction} />
+
+      <McpCard
+        enabled={s.mcpEnabled}
+        connections={mcpTokens.map((t) => ({
+          id: t.id,
+          label: t.label,
+          owner: t.ownerName,
+          created: formatInTz(t.createdAt, s.timezone, "MMM d, yyyy"),
+          lastUsed: t.lastUsedAt ? formatInTz(t.lastUsedAt, s.timezone, "MMM d, h:mm a") : null,
+          working: t.ownerRole === "admin" && t.ownerStatus === "active",
+        }))}
+        sqlNote={mcpSql && !mcpSql.ok ? mcpSql.reason : null}
+        actions={{ toggle: saveMcpAction, create: createMcpTokenAction, revoke: revokeMcpTokenAction }}
+      />
 
       <Card>
         <CardHeader>

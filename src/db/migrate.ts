@@ -12,6 +12,9 @@ export async function runMigrations(databaseUrl = process.env.DATABASE_URL): Pro
   const client = await pool.connect();
   try {
     await client.query("select pg_advisory_lock($1)", [MIGRATION_LOCK]);
+    // The views behind the AI assistant's run_sql are rebuilt from code on first use (lib/mcp/sql.ts). Dropping
+    // them first means a view can never block a migration that changes or removes a column it shows.
+    await client.query("drop schema if exists mcp cascade");
     const folder = process.env.MIGRATIONS_DIR ?? path.join(process.cwd(), "drizzle");
     await migrate(drizzle(client), { migrationsFolder: folder });
   } finally {

@@ -15,7 +15,8 @@ import { sendMail } from "@/lib/mail";
 import { readSettings } from "@/lib/settings";
 import { buildAdminWelcome } from "@/lib/team-emails";
 import { isValidTimezone } from "@/lib/setup";
-import { optionalText } from "@/lib/validation";
+import { optionalText, uuidSchema } from "@/lib/validation";
+import { connectCommand, createMcpToken, revokeMcpToken } from "@/lib/mcp/tokens";
 
 const done = (fields: string[] | undefined): FormState => {
   revalidatePath("/admin/settings");
@@ -161,4 +162,34 @@ export async function saveRegistryAction(_: FormState, formData: FormData): Prom
   revalidatePath("/admin/settings");
   revalidatePath("/", "layout");
   return done(r.changed ? r.fields : undefined);
+}
+
+/** Turn read-only access for AI assistants on or off. Off cuts every connection at once; they are kept for later. */
+export async function saveMcpAction(_: FormState, formData: FormData): Promise<FormState> {
+  const admin = await requireActionUser("admin");
+  const r = await updateTeamSettings(admin.id, { mcpEnabled: formData.get("mcpEnabled") === "on" }, "settings.mcp");
+  return done(r.changed ? r.fields : undefined);
+}
+
+const mcpLabel = z.object({ label: z.string().trim().min(1, "Give the connection a name.").max(60) });
+
+/** Makes a connection for this admin's AI assistant. The line to paste (with the secret) is only ever returned here. */
+export async function createMcpTokenAction(_: FormState, formData: FormData): Promise<FormState> {
+  const admin = await requireActionUser("admin");
+  if (!(await readSettings()).mcpEnabled) return { error: "Turn the AI assistant on first." };
+  if (!(await hit(`mcp:create:${admin.id}`, 10, 3600)).allowed) return { error: "That's a lot of connections. Try again in an hour." };
+  const parsed = parseForm(mcpLabel, formData);
+  if (!parsed.ok) return { error: parsed.state.fieldErrors?.label ?? "Give the connection a name." };
+  const { token } = await createMcpToken(admin.id, parsed.data.label);
+  revalidatePath("/admin/settings");
+  return { success: "Connection made.", data: { command: connectCommand(token) } };
+}
+
+export async function revokeMcpTokenAction(_: FormState, formData: FormData): Promise<FormState> {
+  const admin = await requireActionUser("admin");
+  const id = uuidSchema.safeParse(formData.get("id"));
+  if (!id.success) return { error: "That connection wasn't found." };
+  await revokeMcpToken(admin.id, id.data);
+  revalidatePath("/admin/settings");
+  return { success: "Connection removed." };
 }

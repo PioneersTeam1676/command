@@ -3,7 +3,7 @@ import type { LegalDoc } from "./types";
 /** KEEP IN SYNC with LICENSE, README and behaviour. Bump `updated` on every change. */
 export const TERMS: LegalDoc = {
   title: "Terms of Service",
-  updated: "2026-10-11",
+  updated: "2026-12-06",
   intro:
     "These terms apply to everyone who uses this copy of Command, a team-management app run by your robotics team. By creating an account or signing in you agree to them.",
   sections: [
@@ -45,6 +45,13 @@ export const TERMS: LegalDoc = {
       heading: "Notifications",
       paragraphs: [
         "Push notifications are optional and depend on your device and browser. Reminders are a convenience and may be delayed or fail; do not rely on them for anything safety-critical.",
+      ],
+    },
+    {
+      heading: "AI assistant access",
+      paragraphs: [
+        "A Team's admins may turn on a feature that lets an admin connect an AI assistant with read-only access to the Team's records, as described in the Privacy Policy. It is off by default.",
+        "An admin who connects an assistant chooses the AI provider and is responsible for that choice: for making sure the Team and, where relevant, its school or organisation and members' parents permit it, for keeping the connection secret private, and for what they do with the answers. Answers from an AI assistant can be wrong; check them against Command before acting on them, especially for decisions about a member.",
       ],
     },
     {
