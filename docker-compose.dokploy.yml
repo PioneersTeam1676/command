@@ -1,6 +1,9 @@
 services:
   app:
-    build: .
+    # Built and pushed by .github/workflows/docker-publish.yml; Dokploy only pulls it.
+    # Pin a release with IMAGE_TAG (e.g. sha-abc1234 or v1.2.0) in Dokploy's Environment tab.
+    image: ghcr.io/pioneersteam1676/command:${IMAGE_TAG:-latest}
+    pull_policy: always
     restart: unless-stopped
     depends_on:
       db:

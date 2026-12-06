@@ -20,6 +20,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       label: "People",
       tabs: [
         { href: "/admin/roster", label: "Roster" },
+        { href: "/admin/absences", label: "Absences" },
         ...(isAdmin || techLead ? [{ href: "/admin/people", label: "Accounts" }] : []),
         ...(isAdmin ? [{ href: "/admin/groups", label: "Groups" }, { href: "/admin/shared-logins", label: "Shared logins" }] : []),
       ],

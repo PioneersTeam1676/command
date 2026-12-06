@@ -16,7 +16,7 @@ async function scan(page: Page, path: string) {
 
 const PUBLIC = ["/login", "/signup", "/forgot", "/terms", "/privacy", "/license"];
 const MEMBER = ["/", "/calendar", "/calendar?view=agenda", "/calendar?view=week", "/me", "/me/hours", "/me/notifications", "/leaderboard"];
-const ADMIN = ["/admin", "/admin/review", "/admin/here", "/admin/roster", "/admin/people", "/admin/season", "/admin/notifications", "/admin/exports", "/admin/audit", "/admin/settings", "/calendar/new"];
+const ADMIN = ["/admin", "/admin/review", "/admin/here", "/admin/roster", "/admin/absences", "/admin/people", "/admin/season", "/admin/notifications", "/admin/exports", "/admin/audit", "/admin/settings", "/calendar/new"];
 
 for (const theme of ["light", "dark"] as const) {
   test.describe(`${theme} theme`, () => {

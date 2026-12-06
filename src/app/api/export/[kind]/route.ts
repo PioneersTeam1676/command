@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { exportAbsences, parseThreshold } from "@/lib/absences";
 import { audit } from "@/lib/audit";
 import { getCurrentUser, roleAtLeast } from "@/lib/auth/current-user";
 import { hit } from "@/lib/auth/rate-limit";
@@ -10,7 +11,7 @@ import { uuidSchema } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
-const ADMIN_KINDS = new Set(["hours", "attendance", "by-member", "rsvps", "signups", "shop", "audit"]);
+const ADMIN_KINDS = new Set(["hours", "attendance", "by-member", "absences", "rsvps", "signups", "shop", "audit"]);
 
 /**
  * CSV downloads. `my-hours` is for the signed-in member. The rest are admin-only and are themselves
@@ -42,6 +43,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ kind: st
         ? await exportAttendance(seasonId, tz)
         : kind === "by-member"
         ? await exportEventsByMember(seasonId, tz, settings.outreachTrackingEnabled)
+        : kind === "absences"
+        ? await exportAbsences({ seasonId, query: (url.searchParams.get("q") ?? "").trim().slice(0, 100), includeLeads: url.searchParams.get("leads") === "1", threshold: parseThreshold(url.searchParams.get("min")) }, tz)
         : kind === "rsvps"
           ? await exportRsvps(seasonId, tz)
           : kind === "signups"
