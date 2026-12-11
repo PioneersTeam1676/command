@@ -1,5 +1,13 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createTestDb, hasTestDb } from "@/test/db";
+
+const request = vi.hoisted(() => ({ sessionToken: undefined as string | undefined }));
+vi.mock("next/headers", () => ({
+  cookies: async () => ({
+    get: (name: string) => name === "cmd_session" && request.sessionToken ? { value: request.sessionToken } : undefined,
+  }),
+}));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 describe.skipIf(!hasTestDb)("tech lead", () => {
   let drop: () => Promise<void>;
@@ -31,6 +39,18 @@ describe.skipIf(!hasTestDb)("tech lead", () => {
     (await import("@/lib/env")).resetEnvCache();
   };
 
+  const setSession = async (userId: string) => {
+    const { db } = await import("@/db");
+    const { sessions } = await import("@/db/schema");
+    const { hashToken, randomToken } = await import("@/lib/auth/tokens");
+    request.sessionToken = randomToken();
+    await db.insert(sessions).values({
+      id: hashToken(request.sessionToken),
+      userId,
+      expiresAt: new Date(Date.now() + 30 * 86_400_000),
+    });
+  };
+
   it("does nothing without TECH_LEAD_EMAIL", async () => {
     const tl = await import("./tech-lead");
     await setEnvEmail(undefined);
@@ -51,6 +71,56 @@ describe.skipIf(!hasTestDb)("tech lead", () => {
     await setEnvEmail("other@x.com");
     expect(await tl.claimTechLead()).toBe(u.tl);
     expect(await tl.getTechLeadId()).toBe(u.tl);
+  });
+
+  it("allows the designated lead to create and edit group records through the existing actions", async () => {
+    const { addMembersAction, createGroupAction, updateGroupAction } = await import("@/app/(app)/admin/groups/actions");
+    const { listGroups } = await import("./groups");
+    const form = new FormData();
+    form.set("name", "Drivers");
+
+    try {
+      await setSession(u.other!);
+      await expect(createGroupAction({}, form)).rejects.toThrow("You don't have permission");
+      await setSession(u.tl!);
+      await expect(createGroupAction({}, form)).resolves.toMatchObject({ success: "Group created." });
+      const [group] = await listGroups();
+      form.set("id", group!.id);
+      form.set("description", "Drive team");
+      await expect(updateGroupAction({}, form)).resolves.toMatchObject({ success: "Saved." });
+      expect(await listGroups()).toEqual([expect.objectContaining({ name: "Drivers", description: "Drive team" })]);
+      form.append("userIds", u.tl!);
+      await expect(addMembersAction(form)).rejects.toThrow("You don't have permission");
+    } finally {
+      request.sessionToken = undefined;
+    }
+  });
+
+  it("lets only the tech lead delete an audit entry without writing a new entry", async () => {
+    const { db } = await import("@/db");
+    const { auditLog } = await import("@/db/schema");
+    const { deleteAuditEntryAction } = await import("@/app/(app)/admin/audit/actions");
+    const [entry] = await db.insert(auditLog).values({ action: "test.entry" }).returning({ id: auditLog.id });
+    const form = new FormData();
+    form.set("id", entry!.id);
+    const listIds = async () => (await db.select({ id: auditLog.id }).from(auditLog).orderBy(auditLog.id)).map((row) => row.id);
+    const before = await listIds();
+
+    try {
+      await expect(deleteAuditEntryAction(form)).rejects.toThrow("Please sign in again");
+      for (const userId of [u.admin!, u.other!]) {
+        await setSession(userId);
+        await expect(deleteAuditEntryAction(form)).rejects.toThrow("You don't have permission");
+      }
+      expect(await listIds()).toEqual(before);
+
+      await setSession(u.tl!);
+      await deleteAuditEntryAction(form);
+      await deleteAuditEntryAction(form);
+      expect(await listIds()).toEqual(before.filter((id) => id !== entry!.id));
+    } finally {
+      request.sessionToken = undefined;
+    }
   });
 
   it("the database refuses to change, transfer or clear it", async () => {

@@ -47,7 +47,7 @@ const itemSchema = z.object({
 });
 
 export async function saveItemAction(_: FormState, fd: FormData): Promise<FormState> {
-  const admin = await requireActionUser("admin");
+  const actor = await requireActionUser("admin", { allowTechLead: true });
   const keep = ["name", "description", "price", "personalize", "personalizeLabel", "personalizeMax"];
   const parsed = parseForm(itemSchema, fd, { keepValues: keep });
   if (!parsed.ok) return parsed.state;
@@ -72,7 +72,7 @@ export async function saveItemAction(_: FormState, fd: FormData): Promise<FormSt
 
   const before = id?.success ? await getItem(id.data) : undefined;
   const r = await saveItem(
-    admin.id,
+    actor.id,
     id?.success ? id.data : null,
     {
       name: parsed.data.name,

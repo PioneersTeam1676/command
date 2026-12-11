@@ -1,14 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { format } from "date-fns";
 import { ScrollText } from "lucide-react";
+import { ConfirmAction } from "@/components/confirm-action";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Select } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { requireUser } from "@/lib/auth/current-user";
+import { requireUser, roleAtLeast } from "@/lib/auth/current-user";
 import { auditActors, queryAudit } from "@/lib/audit-query";
+import { isTechLead } from "@/lib/tech-lead";
+import { deleteAuditEntryAction } from "./actions";
 
 export const metadata: Metadata = { title: "Audit log" };
 export const dynamic = "force-dynamic";
@@ -28,7 +32,8 @@ const GROUPS: [string, string][] = [
 ];
 
 export default async function AuditPage({ searchParams }: { searchParams: Promise<SP> }) {
-  await requireUser({ min: "admin" });
+  const user = await requireUser({ min: "admin", allowTechLead: true });
+  const canDelete = await isTechLead(user.id);
   const sp = await searchParams;
   const [{ rows, total, page, pages }, actors] = await Promise.all([
     queryAudit({ action: sp.action, actorId: sp.actor, from: sp.from, to: sp.to, page: Number(sp.page) || 1 }),
@@ -39,6 +44,8 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
     q.set("page", String(p));
     return `/admin/audit?${q}`;
   };
+  if (page > pages) redirect(qs(pages));
+
   return (
     <div className="space-y-5">
       <form method="get" className="flex flex-wrap items-end gap-3">
@@ -58,7 +65,9 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
         <div className="space-y-1.5"><Label htmlFor="from">From</Label><input id="from" name="from" type="date" defaultValue={sp.from} className="h-10 min-h-[44px] rounded-lg border bg-background px-3 text-sm md:min-h-10" /></div>
         <div className="space-y-1.5"><Label htmlFor="to">To</Label><input id="to" name="to" type="date" defaultValue={sp.to} className="h-10 min-h-[44px] rounded-lg border bg-background px-3 text-sm md:min-h-10" /></div>
         <Button type="submit" variant="secondary">Filter</Button>
-        <Button asChild variant="ghost"><Link href="/api/export/audit">Download CSV</Link></Button>
+        {roleAtLeast(user.role, "admin") ? (
+          <Button asChild variant="ghost"><Link href="/api/export/audit">Download CSV</Link></Button>
+        ) : null}
       </form>
 
       {rows.length === 0 ? (
@@ -78,6 +87,19 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
                     <summary className="cursor-pointer text-[13px] md:text-[12px] text-muted">Details</summary>
                     <pre className="mt-1 overflow-x-auto rounded-md bg-surface p-2 font-mono text-xs md:text-[11px]">{JSON.stringify({ before: a.before, after: a.after }, null, 2)}</pre>
                   </details>
+                ) : null}
+                {canDelete ? (
+                  <div className="mt-2 flex justify-end">
+                    <ConfirmAction
+                      label="Delete entry"
+                      title="Delete this audit entry?"
+                      description="This permanently removes the entry from the audit log."
+                      confirmLabel="Delete permanently"
+                      action={deleteAuditEntryAction}
+                      fields={{ id: a.id }}
+                      danger
+                    />
+                  </div>
                 ) : null}
               </li>
             ))}

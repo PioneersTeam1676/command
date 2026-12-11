@@ -14,11 +14,11 @@ const schema = z.object({
 });
 
 export async function saveSeasonAction(_: FormState, formData: FormData): Promise<FormState> {
-  const admin = await requireActionUser("admin");
+  const actor = await requireActionUser("admin", { allowTechLead: true });
   const parsed = parseForm(schema, formData, { keepValues: ["name", "buildStart", "buildEnd"] });
   if (!parsed.ok) return parsed.state;
   const workdays = formData.getAll("workdays").map((v) => Number(v));
-  const r = await updateCurrentSeason(admin.id, { ...parsed.data, workdays });
+  const r = await updateCurrentSeason(actor.id, { ...parsed.data, workdays });
   if (!r.ok) return { error: r.error };
   revalidatePath("/calendar");
   revalidatePath("/admin/season");
@@ -34,12 +34,12 @@ const newSeasonSchema = z.object({
 });
 
 export async function startSeasonAction(_: FormState, formData: FormData): Promise<FormState> {
-  const admin = await requireActionUser("admin");
+  const actor = await requireActionUser("admin", { allowTechLead: true });
   const p = parseForm(newSeasonSchema, formData, { keepValues: ["name", "startDate", "buildStart", "buildEnd"] });
   if (!p.ok) return p.state;
   if (formData.get("confirm") !== "on") return { error: "Tick the box to confirm you understand what happens.", values: { name: p.data.name, startDate: p.data.startDate, buildStart: p.data.buildStart ?? "", buildEnd: p.data.buildEnd ?? "" } };
   const workdays = formData.getAll("workdays").map((v) => Number(v));
-  const r = await startNewSeason(admin.id, { ...p.data, workdays: workdays.length ? workdays : [1, 2, 3, 4, 5] });
+  const r = await startNewSeason(actor.id, { ...p.data, workdays: workdays.length ? workdays : [1, 2, 3, 4, 5] });
   if (!r.ok) return { error: r.error, values: { name: p.data.name, startDate: p.data.startDate, buildStart: p.data.buildStart ?? "", buildEnd: p.data.buildEnd ?? "" } };
   revalidatePath("/", "layout");
   redirect("/admin/season?started=1");

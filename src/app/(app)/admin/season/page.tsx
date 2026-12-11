@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ActionForm, SubmitButton } from "@/components/form";
 import { TextField } from "@/components/form-fields";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { requireUser } from "@/lib/auth/current-user";
+import { requireUser, roleAtLeast } from "@/lib/auth/current-user";
 import { NewSeasonDialog } from "@/components/new-season-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,7 +21,8 @@ export const dynamic = "force-dynamic";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export default async function SeasonPage({ searchParams }: { searchParams: Promise<{ started?: string }> }) {
-  await requireUser({ min: "admin" });
+  const user = await requireUser({ min: "admin", allowTechLead: true });
+  const isAdmin = roleAtLeast(user.role, "admin");
   const { started } = await searchParams;
   const [season, seasons, settings] = await Promise.all([getCurrentSeason(), listSeasons(), getSettings()]);
   const today = todayLocal(settings.timezone);
@@ -78,7 +79,7 @@ export default async function SeasonPage({ searchParams }: { searchParams: Promi
       <Card>
         <CardHeader>
           <CardTitle>Archived seasons</CardTitle>
-          <CardDescription>Kept forever. Open any of them to see hours, the leaderboard or download data.</CardDescription>
+          <CardDescription>Kept forever. Open any of them to see hours and the leaderboard. {isAdmin ? "You can also download hours." : null}</CardDescription>
         </CardHeader>
         <CardContent>
           <ul className="divide-y">
@@ -91,7 +92,7 @@ export default async function SeasonPage({ searchParams }: { searchParams: Promi
                 <span className="flex gap-2">
                   <Button asChild size="sm" variant="secondary"><Link href={`/admin/roster?season=${a.id}`}>Roster</Link></Button>
                   <Button asChild size="sm" variant="secondary"><Link href={`/leaderboard?season=${a.id}`}>Leaderboard</Link></Button>
-                  <Button asChild size="sm" variant="secondary"><Link href={`/api/export/hours?season=${a.id}`}>Hours CSV</Link></Button>
+                  {isAdmin ? <Button asChild size="sm" variant="secondary"><Link href={`/api/export/hours?season=${a.id}`}>Hours CSV</Link></Button> : null}
                 </span>
               </li>
             ))}

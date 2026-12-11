@@ -7,6 +7,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const user = await requireUser({ min: "lead" });
   const isAdmin = roleAtLeast(user.role, "admin");
   const [pending, techLead] = await Promise.all([pendingReviewCount(isAdmin), isTechLead(user.id)]);
+  const canManageRecords = isAdmin || techLead;
   const groups: AdminGroup[] = [
     {
       label: "Today",
@@ -21,25 +22,24 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       tabs: [
         { href: "/admin/roster", label: "Roster" },
         { href: "/admin/absences", label: "Absences" },
-        ...(isAdmin || techLead ? [{ href: "/admin/people", label: "Accounts" }] : []),
-        ...(isAdmin ? [{ href: "/admin/groups", label: "Groups" }, { href: "/admin/shared-logins", label: "Shared logins" }] : []),
+        ...(canManageRecords ? [{ href: "/admin/people", label: "Accounts" }, { href: "/admin/groups", label: "Groups" }] : []),
+        ...(isAdmin ? [{ href: "/admin/shared-logins", label: "Shared logins" }] : []),
       ],
     },
-    ...(isAdmin
+    ...(canManageRecords
       ? [
           {
             label: "Team",
             tabs: [
               { href: "/admin/season", label: "Season" },
-              { href: "/admin/notifications", label: "Notifications" },
+              ...(isAdmin ? [{ href: "/admin/notifications", label: "Notifications" }] : []),
               { href: "/admin/shop", label: "Shop" },
             ],
           },
           {
-            label: "System",
+            label: isAdmin ? "System" : "Audit log",
             tabs: [
-              { href: "/admin/settings", label: "Settings" },
-              { href: "/admin/exports", label: "Exports" },
+              ...(isAdmin ? [{ href: "/admin/settings", label: "Settings" }, { href: "/admin/exports", label: "Exports" }] : []),
               { href: "/admin/audit", label: "Audit log" },
             ],
           },

@@ -6,7 +6,7 @@ import { requireUser } from "@/lib/auth/current-user";
 export const metadata: Metadata = { title: "Add shop item" };
 
 export default async function NewItemPage() {
-  await requireUser({ min: "admin" });
+  await requireUser({ min: "admin", allowTechLead: true });
   return (
     <div className="max-w-2xl space-y-4">
       <Link href="/admin/shop" className="text-sm text-muted hover:text-foreground">← Back to shop</Link>

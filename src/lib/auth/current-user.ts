@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import type { Role } from "@/db/schema";
 import { isSetupComplete } from "@/lib/settings";
 import { safeNext } from "@/lib/form";
+import { isTechLead } from "@/lib/tech-lead";
 import { readSession, type SessionUser } from "./session";
 
 export const getCurrentUser = cache(readSession);
@@ -27,11 +28,17 @@ export class AuthError extends Error {
   }
 }
 
+type RoleOptions = { allowParent?: boolean; allowTechLead?: boolean };
+
+async function meetsRole(user: SessionUser, min: "member" | "lead" | "admin", opts: RoleOptions) {
+  return roleAtLeast(user.role, min) || (opts.allowTechLead === true && user.role === "lead" && await isTechLead(user.id));
+}
+
 /**
  * Page guard. Redirects signed-out users to /login, unfinished setup to /setup, pending users to
  * /waiting and users with a temporary password to /change-password.
  */
-export async function requireUser(opts: { min?: "member" | "lead" | "admin"; allowParent?: boolean } = {}): Promise<SessionUser> {
+export async function requireUser(opts: RoleOptions & { min?: "member" | "lead" | "admin" } = {}): Promise<SessionUser> {
   if (!(await isSetupComplete())) redirect("/setup");
   const user = await getCurrentUser();
   if (!user) {
@@ -46,7 +53,7 @@ export async function requireUser(opts: { min?: "member" | "lead" | "admin"; all
     if (opts.allowParent) return user;
     redirect("/parent");
   }
-  if (opts.min && !roleAtLeast(user.role, opts.min)) redirect("/");
+  if (opts.min && !(await meetsRole(user, opts.min, opts))) redirect("/");
   return user;
 }
 
@@ -58,12 +65,12 @@ export async function requireParent(): Promise<SessionUser> {
 }
 
 /** Guard for server actions and route handlers: throws instead of redirecting. */
-export async function requireActionUser(min: "member" | "lead" | "admin" = "member", opts: { allowParent?: boolean } = {}): Promise<SessionUser> {
+export async function requireActionUser(min: "member" | "lead" | "admin" = "member", opts: RoleOptions = {}): Promise<SessionUser> {
   const user = await getCurrentUser();
   if (!user || user.status !== "active") throw new AuthError("Please sign in again.", "unauthenticated");
   if (user.mustChangePassword) throw new AuthError("Change your temporary password first.");
   // Parents sit outside the staff ladder; only actions that opt in (like sign-ups) let them through.
   const parentOk = opts.allowParent === true && min === "member" && user.role === "parent";
-  if (!parentOk && !roleAtLeast(user.role, min)) throw new AuthError("You don't have permission to do that.");
+  if (!parentOk && !(await meetsRole(user, min, opts))) throw new AuthError("You don't have permission to do that.");
   return user;
 }

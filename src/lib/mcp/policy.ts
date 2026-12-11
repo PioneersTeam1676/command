@@ -38,7 +38,7 @@ export const EXPOSURE: Record<string, Exposure> = {
   notification_log: { about: "Notifications that were sent, and the result." },
   in_app_notifications: { about: "The in-app notification inbox." },
   jobs: { about: "Background jobs (reminders, syncs) and whether they ran." },
-  audit_log: { about: "Who did what and when: every privileged action, with before and after values." },
+  audit_log: { about: "Recorded privileged actions, with who acted, when and the before and after values." },
   registry_state: { about: "State of the license check-in with the owner's registry.", omit: ["instance_token"] },
   signup_sheets: { about: "One sign-up sheet per event." },
   signup_slots: { about: "Shifts, items to bring, and the 'I'm going' spot on a sign-up sheet." },

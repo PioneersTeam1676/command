@@ -14,22 +14,22 @@ const refresh = () => {
 };
 
 export async function createGroupAction(_: FormState, fd: FormData): Promise<FormState> {
-  const admin = await requireActionUser("admin");
+  const actor = await requireActionUser("admin", { allowTechLead: true });
   const parsed = parseForm(groupFormSchema, fd, { keepValues: ["name", "description"] });
   if (!parsed.ok) return parsed.state;
-  const r = await createGroup(admin.id, parsed.data);
+  const r = await createGroup(actor.id, parsed.data);
   if (!r.ok) return { error: r.error, fieldErrors: r.field ? { [r.field]: r.error } : undefined, values: { name: String(fd.get("name") ?? ""), description: String(fd.get("description") ?? "") } };
   refresh();
-  return { success: "Group created. Add people to it below." };
+  return { success: "Group created." };
 }
 
 export async function updateGroupAction(_: FormState, fd: FormData): Promise<FormState> {
-  const admin = await requireActionUser("admin");
+  const actor = await requireActionUser("admin", { allowTechLead: true });
   const id = uuidSchema.safeParse(fd.get("id"));
   if (!id.success) return { error: "Unknown group." };
   const parsed = parseForm(groupFormSchema, fd, { keepValues: ["name", "description"] });
   if (!parsed.ok) return parsed.state;
-  const r = await updateGroup(admin.id, id.data, parsed.data);
+  const r = await updateGroup(actor.id, id.data, parsed.data);
   if (!r.ok) return { error: r.error, fieldErrors: r.field ? { [r.field]: r.error } : undefined, values: { name: String(fd.get("name") ?? ""), description: String(fd.get("description") ?? "") } };
   refresh();
   return { success: "Saved." };

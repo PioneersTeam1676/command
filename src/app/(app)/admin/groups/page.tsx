@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { requireUser } from "@/lib/auth/current-user";
+import { requireUser, roleAtLeast } from "@/lib/auth/current-user";
 import { groupMembersOf, listGroups, peopleNotInGroup } from "@/lib/groups";
 import { addMembersAction, createGroupAction, deleteGroupAction, removeMemberAction, updateGroupAction } from "./actions";
 
@@ -15,10 +15,15 @@ export const metadata: Metadata = { title: "Groups" };
 export const dynamic = "force-dynamic";
 
 export default async function GroupsPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  await requireUser({ min: "admin" });
+  const user = await requireUser({ min: "admin", allowTechLead: true });
+  const isAdmin = roleAtLeast(user.role, "admin");
   const { error } = await searchParams;
   const all = await listGroups();
-  const detail = await Promise.all(all.map(async (g) => ({ g, members: await groupMembersOf(g.id), others: await peopleNotInGroup(g.id) })));
+  const detail = await Promise.all(all.map(async (g) => ({
+    g,
+    members: isAdmin ? await groupMembersOf(g.id) : null,
+    others: isAdmin ? await peopleNotInGroup(g.id) : [],
+  })));
   return (
     <div className="space-y-6">
       <p className="max-w-2xl text-sm text-muted">
@@ -36,7 +41,7 @@ export default async function GroupsPage({ searchParams }: { searchParams: Promi
       </Card>
 
       {detail.length === 0 ? (
-        <EmptyState icon={<Users aria-hidden />} title="No groups yet">Make your first group above, then add people to it.</EmptyState>
+        <EmptyState icon={<Users aria-hidden />} title="No groups yet">Create your first group above.</EmptyState>
       ) : (
         detail.map(({ g, members, others }) => (
           <Card key={g.id} className="space-y-4 p-5">
@@ -49,7 +54,7 @@ export default async function GroupsPage({ searchParams }: { searchParams: Promi
                   {g.upcomingShifts > 0 ? <Badge tone="info">Reserved on {g.upcomingShifts} upcoming {g.upcomingShifts === 1 ? "shift" : "shifts"}</Badge> : null}
                 </p>
               </div>
-              <ConfirmAction
+              {isAdmin ? <ConfirmAction
                 label="Delete group"
                 danger
                 title={`Delete “${g.name}”?`}
@@ -57,10 +62,10 @@ export default async function GroupsPage({ searchParams }: { searchParams: Promi
                 confirmLabel="Delete group"
                 action={deleteGroupAction}
                 fields={{ id: g.id }}
-              />
+              /> : null}
             </div>
 
-            {members.length === 0 ? (
+            {members === null ? null : members.length === 0 ? (
               <p className="text-sm md:text-[13px] text-muted">Nobody in this group yet.</p>
             ) : (
               <ul className="divide-y rounded-lg border">
