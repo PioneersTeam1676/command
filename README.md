@@ -1,88 +1,63 @@
+
 # command
 
-a team app for FRC robotics teams. clock in, see what's coming up, sign up for stuff.
+this is a very very cool self-hosted team app (more of a tms) for FRC robotics teams (tho it can be customized for FTC also ig). members clock in and sign up for shifts from their phones, and mentors track hours and run events from one admin page.
 
 ## what is this for?
 
-i made this for my team (FRC 1676, the Pioneers) so we could stop tracking attendance and sign-ups across like five different forms and spreadsheets. every team runs its own copy on its own server, so your team's data stays with your team.
+i built command for my team (FRC 1676, the Pioneers) to replace the old clunky ahh dashboard app we were using for attendance. it also can kinda replace signupgenius and wtv we were using for our internal merch store. theres also a parents portal so parents can see their kids schedule and signups and stuff.
+
+you run it on your own server or wherever u want, so your roster and attendance stay with you.
 
 ### what works right now
 
-- clocking in and out from your phone (it works offline too, and people who forget to clock out get clocked out automatically)
-- a check-in display with a rotating code you can put by the shop door
-- a calendar with rsvps, plus google calendar import/sync
-- shift sign-ups (pit crew, scouting, outreach booths...) with capacity, a waitlist, and groups that get first pick
-- push notifications, and it installs as an app on android and iphone
-- roles: member, lead, admin, and parent
-- hours review, outreach tracking, a season leaderboard, a small merch shop, and csv exports
-- google sign-in or email + password
-- an optional read-only mcp server so admins can ask an ai (like claude code) about team data
+-   clock in and out from your phone, even with no signal (it syncs when ur back online). forget to clock out and it does it for you
+-   a check-in screen for the shop door or a tv with a code that changes every minute, so nobody clocks in from their couch
+-   a team calendar with rsvps and google calendar sync
+-   shift sign-ups (pit crew, scouting, outreach booths, wtv) with spot limits, a waitlist, and groups that get first pick. you can also share a public link that shows how many spots are left
+-   hours by season. members can ask to fix their own entries, and leads get flagged when something looks off (like a 3am clock-out)
+-   who was supposed to show up to something and didn't
+-   push notifications + reminders, and it installs as an app on android and iphone
+-   roles for members, leads, admins, and parents. parents only see their own kid, and only after the team approves them
+-   a leaderboard, outreach tracking, and csv exports
+-   a merch store with stock and custom names on stuff (it doesn't take payments, you just mark orders paid and delivered)
+-   shared team logins (like the team's socials) stored encrypted, 2fa codes included
+-   google sign-in or email + password, and admins approve new accounts
+-   an optional read-only mcp server so admins can ask claude code (or some other ai tool) about team data
 
-## running it for your team
+## self-hosting
 
-you'll need docker, a domain, and https (phones won't install the app or allow notifications without it).
+you need docker, a domain, and https. caddy with `reverse_proxy 127.0.0.1:3000` is the easy way to get https.
 
 ```bash
 git clone https://github.com/PioneersTeam1676/command.git && cd command
-cp .env.example .env
+cp .env.example .env   # make sure to set POSTGRES_PASSWORD and APP_URL
 docker compose up -d --build
 docker compose logs app
+
 ```
 
-grab the setup token from the logs, open `https://your-domain/setup`, and follow the steps. migrations run on their own every time it starts, so upgrading is just `git pull` and the same `docker compose up -d --build`.
+grab the setup token from the logs and open `https://your-domain/setup`. migrations run on startup, so updating is just `git pull` and the same `up` command.
 
-> [!TIP]
-> put caddy in front of it for https, it gets the certificates for you. just `reverse_proxy 127.0.0.1:3000`.
+google sign-in, email, calendar sync, and shared logins are all optional and explained in `.env.example`. the google oauth redirect uri is `/auth/google/callback`.
 
-## env vars
+by default it pings a registry i run once a day with your team name/number, version, and member count so i can see how many teams use it. no names or attendance. you can turn it off in settings, and the code is in `src/lib/registry/`.
 
-`.env.example` explains all of them, but these are the main ones:
-
-| var | needed? | what it's for |
-| --- | --- | --- |
-| `POSTGRES_PASSWORD` | yes | the database password, change it from the example |
-| `APP_URL` | yes | your public url, like `https://command.example.com` |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | for google sign-in | your google oauth app (redirect uri is `/auth/google/callback`) |
-| `SMTP_*` | for emails | password resets, confirmations, approval emails |
-| `GOOGLE_CALENDAR_MODE` | no | `ics` to read a calendar, `api` to push events to one |
-| `LEADERBOARD_ENABLED` | no | set to `false` to hide the leaderboard |
-
-> [!NOTE]
-> by default command checks in once a day with a small registry i run, so i can see how many teams use it. it only sends your team name/number, version, and member count, never names or attendance. you can turn it off in settings, and the code is all in `src/lib/registry/`.
-
-## local development
-
-you'll need node and a postgres database. the easiest way to get one:
+## development
 
 ```bash
 docker run -d --name command-dev-pg -p 54329:5432 -e POSTGRES_USER=command -e POSTGRES_PASSWORD=command -e POSTGRES_DB=command postgres:17-alpine
-```
-
-then:
-
-```bash
 export DATABASE_URL=postgres://command:command@localhost:54329/command
 export TEST_DATABASE_URL=$DATABASE_URL
-npm i
-npm run dev
+npm i && npm run dev
+
 ```
 
-and open [localhost:3000](http://localhost:3000)!
+`npm run ci` runs typecheck, lint, and tests. run it before opening a pr, and if it's something big open an issue first.
 
-## scripts
-
-| script | what it does |
-| --- | --- |
-| `npm run dev` | runs it locally on port 3000 |
-| `npm run build` | builds it for production |
-| `npm run db:migrate` | applies new database migrations |
-| `npm run ci` | typecheck, lint, and tests all in one |
-| `npm run test:e2e` | playwright browser tests (run `npm run build` first) |
-
-## contributing
-
-prs are welcome! make sure `npm run ci` passes before you open one. if it's something big, open an issue first so we can talk about it.
+## todo
+- [ ] more ais for the mcp
 
 ## license
 
-[AGPL-3.0](LICENSE) © Alex Radu. you can use, change, and share it, but if you run a modified version for other people, you have to share your changes too.
+[AGPL-3.0](https://spdx.org/licenses/AGPL-3.0.html) © Alex Radu. if you run a modified version for other people, you have to share your changes.
