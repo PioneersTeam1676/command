@@ -173,8 +173,8 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
                 <h2 className="text-base font-semibold tracking-tight">Before you finish</h2>
                 <div className="mt-3 space-y-3 text-sm text-muted">
                   <p>
-                    Command is <strong className="text-foreground">source-available, not open source</strong>. You may run it for your own team. See the{" "}
-                    <Link href="/license" className="underline underline-offset-4">license</Link> for what is and isn&apos;t allowed.
+                    Command is <strong className="text-foreground">open source</strong> under the GNU AGPL v3.0. If you change it and let people use your changed copy over a network, you have to share your changes under the same license. See the{" "}
+                    <Link href="/license" className="underline underline-offset-4">license</Link> for the full text.
                   </p>
                   <div className="rounded-lg border bg-surface p-3">
                     <p className="font-medium text-foreground">The registry check</p>

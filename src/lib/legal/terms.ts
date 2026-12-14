@@ -3,14 +3,14 @@ import type { LegalDoc } from "./types";
 /** KEEP IN SYNC with LICENSE, README and behaviour. Bump `updated` on every change. */
 export const TERMS: LegalDoc = {
   title: "Terms of Service",
-  updated: "2026-12-06",
+  updated: "2026-12-14",
   intro:
     "These terms apply to everyone who uses this copy of Command, a team-management app run by your robotics team. By creating an account or signing in you agree to them.",
   sections: [
     {
       heading: "Who provides Command",
       paragraphs: [
-        "This copy of Command is operated by your team (\"the Team\"). The software is owned by Alex Radu (\"the Owner\") and licensed to the Team under a separate proprietary source-available license. The Owner does not run your Team's server and does not access your Team's data.",
+        "This copy of Command is operated by your team (\"the Team\"). The software is owned by Alex Radu (\"the Owner\") and is open source under the GNU Affero General Public License v3.0. The Owner does not run your Team's server and does not access your Team's data.",
       ],
     },
     {
@@ -26,7 +26,7 @@ export const TERMS: LegalDoc = {
       bullets: [
         "Record your own attendance honestly. Do not clock in or out for someone else, or try to bypass check-in codes or time rules.",
         "Do not attempt to access other people's data, disrupt the service, probe for vulnerabilities without permission, or use Command to harass anyone.",
-        "Do not copy, resell or host Command for others, or interfere with its registration and heartbeat, except as the license allows.",
+        "The Command software itself is licensed under the GNU AGPL v3.0 (see /license). These terms cover your use of this copy, not your rights to the source code.",
       ],
     },
     {
